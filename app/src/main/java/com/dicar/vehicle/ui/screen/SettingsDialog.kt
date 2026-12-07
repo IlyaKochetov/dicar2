@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import android.app.Activity
 import android.content.Intent
 import com.dicar.vehicle.AppLanguage
+import com.dicar.vehicle.appContainer
 import android.net.Uri
 import androidx.compose.material3.Checkbox
 import androidx.compose.ui.platform.LocalContext
@@ -183,6 +184,8 @@ fun SettingsDialog(
                     valueRange = SettingsStore.MIN_FLOATING_ALPHA..1f,
                 )
 
+                HorizontalDivider()
+                RemoteSettings(context.appContainer.remote)
                 HorizontalDivider()
                 Text(stringResource(R.string.text_about), style = MaterialTheme.typography.titleSmall)
                 MetricRow(stringResource(R.string.text_current_version), BuildConfig.VERSION_NAME)

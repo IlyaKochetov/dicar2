@@ -52,6 +52,7 @@ class VehicleMonitorService : Service() {
         )
         repository.acquire()
         acquired = true
+        appContainer.remote.start()
 
         scope.launch {
             repository.state
@@ -74,6 +75,7 @@ class VehicleMonitorService : Service() {
     }
 
     override fun onDestroy() {
+        appContainer.remote.stop()
         scope.cancel()
         if (acquired) repository.release()
         super.onDestroy()

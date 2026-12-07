@@ -44,6 +44,7 @@ class AppContainer(context: Context) {
         settings = settings,
         sources = listOf(bydAuto, DiPlusDataSource(context.applicationContext), MockDataSource(context.applicationContext)),
     )
+    val remote = com.dicar.vehicle.data.remote.RemoteConnector(context.applicationContext, repository)
     val probe = BydAutoProbe(context) { bydAuto.acquireAccess() }
     val updateChecker = UpdateChecker(context = context.applicationContext, currentVersion = BuildConfig.VERSION_NAME)
     val hardwareInspector = HardwareInspector(context)

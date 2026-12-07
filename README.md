@@ -2,7 +2,7 @@
 
 English-first fork of [DiCar](https://github.com/tsix2019/dicar2), a local BYD DiLink vehicle dashboard and control application.
 
-**Planned remote access:** [Python backend specification](docs/server-specification.md) — an opt-in, self-hostable relay for a future phone companion app. The existing application does not use this server yet.
+**Optional remote access:** Pair with a compatible v1 server in Settings and explicitly enable read-only telemetry sharing. Remote vehicle commands are disabled.
 
 <p align="center">
   <img src="docs/images/main%20screen.png" width="100%" alt="English-language vehicle dashboard with mock data">
@@ -12,10 +12,7 @@ A local vehicle dashboard and control app for BYD DiLink head units: reads live 
 renders a digital-twin dashboard, controls climate and windows, and offers a configurable
 floating overlay.
 
-**All vehicle data is processed on-device and never uploaded.** The app makes exactly one kind of
-external network request: the update check asks GitHub for the latest release tag, and by default
-that only happens when you tap "check for updates" (an opt-in "check on launch" toggle exists in
-settings). The request carries no vehicle data and no device identifier.
+Vehicle data stays on-device unless you explicitly pair a server and enable remote sharing. The selected server operator can see decrypted telemetry and retains the latest snapshot. Sharing is off by default; stop it in Settings. Removing the local association does not revoke a server credential: remove the vehicle in the owner client as well. Remote sharing does not send GPS, VIN, hardware identifiers or extended trip fields.\n\nThe update check asks GitHub for the latest release tag, manually by default; checking on launch is opt-in. The request carries no vehicle data or device identifier.
 
 Everything the hardware page reads also stays on the device. Exported reports **redact serial
 numbers, MAC addresses, IPs, the Android ID and similar device-identifying fields by default** —
@@ -125,7 +122,7 @@ real DiLink 3/5 car in public research, `[?]` guessed and needing verification v
 
 ## Compatibility and scope
 
-- Intended to run **on the BYD DiLink head unit**; it is not a cloud-connected smartphone remote-control app.
+- Intended to run **on the BYD DiLink head unit**. Optional server sharing is read-only; remote control is not supported.
 - The English-first fork retains the original BYDAuto / DiPlus communication interfaces. Chinese protocol command strings must not be translated.
 - DiLink versions and BYD models differ in available interfaces and permissions. Compatibility with a specific Yuan Plus / DiLink 5.0 firmware build is **not verified**.
 - The English UI localization is in progress; some technical diagnostic text may still appear in Chinese.

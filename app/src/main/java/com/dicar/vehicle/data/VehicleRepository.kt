@@ -45,6 +45,10 @@ class VehicleRepository(
     private val _state = MutableStateFlow(VehicleState())
     val state: StateFlow<VehicleState> = _state.asStateFlow()
 
+    // Independent source readings, before optimistic control values are applied.
+    private val _observedState = MutableStateFlow(VehicleState())
+    val observedState: StateFlow<VehicleState> = _observedState.asStateFlow()
+
     /** Command keys awaiting dispatch or readback, used by the UI to show synchronization. */
     private val _pendingKeys = MutableStateFlow<Set<String>>(emptySet())
     val pendingKeys: StateFlow<Set<String>> = _pendingKeys.asStateFlow()
@@ -102,6 +106,7 @@ class VehicleRepository(
                 VehicleState(source = source.type, error = context.getString(R.string.error_read, e.message ?: e.javaClass.simpleName), timestamp = now)
             }
         }
+        _observedState.value = raw
         _state.value = reconcilePending(raw)
     }
 
