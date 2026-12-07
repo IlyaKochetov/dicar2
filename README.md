@@ -29,6 +29,8 @@ requesting location permission, at the cost of not being able to show the Wi-Fi 
 
 ## Features
 
+Version 1.1.1 improves theme switching and dashboard layout and adds an EV-only display setting.
+
 | | |
 |---|---|
 | **Twin dashboard** | Three columns in landscape: a large RPM dial on the left; big speed readout plus a top-down car view (doors, window/sunroof position, tyre pressure and temperature, turn signals, parking radar — all live) in the middle; a bidirectional drive/regen power bar with battery and fuel levels on the right. A bottom strip carries the 3-minute trend chart (an engine-RPM series appears automatically once the engine kicks in) and climate/tyre/door status pills. Stacks vertically in portrait |

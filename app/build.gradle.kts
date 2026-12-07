@@ -31,8 +31,8 @@ android {
         minSdk = 28
         // 需求文档要求 targetSdk 33：避免车机上因新版本行为限制导致安装/前台服务问题
         targetSdk = 33
-        versionCode = 8
-        versionName = "1.1"
+        versionCode = 9
+        versionName = "1.1.1"
     }
 
     signingConfigs {

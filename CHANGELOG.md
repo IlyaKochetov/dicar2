@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+- Improve theme switching and dashboard appearance.
+- Add an EV-only dashboard setting.
+- Refine dashboard labels and layout.
+
 ## 1.1
 
 - Add Russian localization and a language selector.
