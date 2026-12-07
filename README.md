@@ -5,7 +5,7 @@ English-first fork of [DiCar](https://github.com/tsix2019/dicar2), a local BYD D
 **Planned remote access:** [Python backend specification](docs/server-specification.md) — an opt-in, self-hostable relay for a future phone companion app. The existing application does not use this server yet.
 
 <p align="center">
-  <img src="docs/images/twin-dark.png" width="100%" alt="Vehicle twin dashboard in dark theme">
+  <img src="docs/images/main%20screen.png" width="100%" alt="English-language vehicle dashboard with mock data">
 </p>
 
 A local vehicle dashboard and control app for BYD DiLink head units: reads live vehicle data,
@@ -44,13 +44,8 @@ Version 1.1.1 improves theme switching and dashboard layout and adds an EV-only 
 | **Interface probe** | One tap dumps every `android.hardware.bydauto.*` class, constant, method and current value from the head unit — the basis for porting to other models |
 
 <p align="center">
-  <img src="docs/images/cards-dark.png" width="48%" alt="Vehicle data cards">
-  <img src="docs/images/twin-light.png" width="48%" alt="Light theme twin dashboard">
-  <br>
-  <img src="docs/images/twin-3d.png" width="48%" alt="Interactive 3D car model">
-  <img src="docs/images/hardware.png" width="48%" alt="Hardware information page">
-  <br>
-  <img src="docs/images/floating.png" width="32%" alt="Floating overlay">
+  <img src="docs/images/cards.png" width="48%" alt="English-language vehicle data cards with mock data">
+  <img src="docs/images/ev%20mode.png" width="48%" alt="English-language EV dashboard with mock data">
 </p>
 
 ## How it gets the data
