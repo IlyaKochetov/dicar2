@@ -1,4 +1,5 @@
 # gradlew 是 sh 脚本，必须保持 LF，否则 Git Bash / Linux 下无法执行
+
 /gradlew        text eol=lf
 
 # Windows 批处理保持 CRLF
