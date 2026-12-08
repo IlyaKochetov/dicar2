@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Attempt to start vehicle monitoring in the background after a full head-unit boot, without opening the dashboard. Startup depends on Android and head-unit firmware.
+
 ## 1.2.0
 
 - Add optional pairing and telemetry sharing with a compatible v1 server.

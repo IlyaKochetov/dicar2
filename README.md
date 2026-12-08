@@ -37,7 +37,7 @@ Version 1.2.0 adds optional server pairing and telemetry sharing, with separate 
 | **Card view** | Full readouts grouped into powertrain, battery, climate, body and misc |
 | **Controls** | A/C power, temperature, fan, vent mode, recirculation, seat heating/ventilation, all four windows, sunroof, sunshade, windshield defrost |
 | **Floating overlay** | Floats above other apps; which blocks to show (readout / gauges / chart / twin view / details) and the opacity are configurable, and it is draggable |
-| **Foreground service** | Keeps polling in the background with a persistent "speed \| SoC \| A/C" notification |
+| **Foreground service** | Keeps polling in the background with a persistent "speed \| SoC \| A/C" notification. After the app has been opened once, it also attempts to start monitoring after a full head-unit boot without opening the dashboard; availability depends on Android and head-unit firmware |
 | **Hardware info** | A full inventory of the head unit **itself**: SoC and big.LITTLE clusters, live per-core frequency and load, GPU limits and extensions, RAM/storage/partitions, displays, sensors, cameras, radios, audio, codecs and DRM, plus every system property (often well over a thousand). Searchable, filterable by category, and exportable as text |
 | **Update check** | Compares against the latest GitHub release; opens the release page or the APK directly. Manual by default; "check on launch" is opt-in |
 | **Interface probe** | One tap dumps every `android.hardware.bydauto.*` class, constant, method and current value from the head unit — the basis for porting to other models |

@@ -67,7 +67,8 @@ fun TwinPane(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (evOnly) EvDrivingCard(state, Modifier.weight(1f).fillMaxHeight())
+                    if (state.chargeStatus == "Charging") ChargingStatusCard(state, Modifier.weight(1f).fillMaxHeight())
+                    else if (evOnly) EvDrivingCard(state, Modifier.weight(1f).fillMaxHeight())
                     else RpmCard(state, Modifier.weight(1f).fillMaxHeight())
                     SpeedAndCar(state, use3d, Modifier.weight(1.25f).fillMaxHeight())
                     PowerCardPane(state, history, Modifier.weight(1f).fillMaxHeight(), evOnly)
@@ -85,12 +86,24 @@ fun TwinPane(
                 // Use a fixed height on narrow screens: aspect-ratio sizing would make the car
                 // about 700dp tall on a 600dp-wide screen.
                 SpeedAndCar(state, use3d, Modifier.fillMaxWidth().height(380.dp))
-                if (evOnly) EvDrivingCard(state, Modifier.fillMaxWidth())
+                if (state.chargeStatus == "Charging") ChargingStatusCard(state, Modifier.fillMaxWidth())
+                else if (evOnly) EvDrivingCard(state, Modifier.fillMaxWidth())
                 else RpmCard(state, Modifier.fillMaxWidth().height(260.dp))
                 PowerCardPane(state, history, Modifier.fillMaxWidth(), evOnly)
                 TrendStrip(state, history, evOnly)
             }
         }
+    }
+}
+
+@Composable
+private fun ChargingStatusCard(state: VehicleState, modifier: Modifier = Modifier) {
+    DataCard(title = stringResource(R.string.vehicle_value_charging), modifier = modifier) {
+        HeroNumber(state.soc, "%", size = 36.sp)
+        LabeledBar(stringResource(R.string.text_battery), state.soc, MaterialTheme.colorScheme.secondary)
+        MetricRow(stringResource(R.string.label_ev_range), Format.num(state.remainRangeElec, unit = stringResource(R.string.unit_km)))
+        MetricRow(stringResource(R.string.label_pack_voltage), Format.num(state.batteryVoltage, 1, stringResource(R.string.unit_volt)))
+        MetricRow(stringResource(R.string.label_battery_current), Format.num(state.batteryCurrent, 1, stringResource(R.string.unit_ampere)))
     }
 }
 
@@ -161,6 +174,15 @@ private fun SpeedAndCar(state: VehicleState, use3d: Boolean, modifier: Modifier 
 /** Right column: drive/regeneration power, battery, fuel and range. */
 @Composable
 private fun PowerCardPane(state: VehicleState, history: List<MainViewModel.HistorySample>, modifier: Modifier = Modifier, evOnly: Boolean = false) {
+    if (state.chargeStatus == "Charging") {
+        DataCard(title = stringResource(R.string.label_battery_power), modifier = modifier) {
+            HeroNumber(state.batteryPower, stringResource(R.string.unit_power), size = 40.sp, signed = true)
+            MetricRow(stringResource(R.string.label_charging_status), stringResource(R.string.vehicle_value_charging))
+            MetricRow(stringResource(R.string.label_battery_current), Format.num(state.batteryCurrent, 1, stringResource(R.string.unit_ampere)))
+            MetricRow(stringResource(R.string.label_pack_voltage), Format.num(state.batteryVoltage, 1, stringResource(R.string.unit_volt)))
+        }
+        return
+    }
     if (evOnly && (state.speed ?: 0f) > 0f) {
         ElectricRangeCard(state, history, modifier)
         return
