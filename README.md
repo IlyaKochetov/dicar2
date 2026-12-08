@@ -49,6 +49,8 @@ Version 1.2.0 adds optional server pairing and telemetry sharing, with separate 
 
 ## Server integration
 
+The [DiCar server implementation](https://github.com/IlyaKochetov/dicar_server) provides a server for remote integration. Consult its documentation for deployment and compatibility details.
+
 In Settings, pair with a compatible v1 server and enable sharing to send telemetry. Location and device health sharing are separate options and are off by default. The server operator can read the shared data. Removing the association locally does not revoke the server credential; remove the vehicle in the owner client too. Remote vehicle commands are disabled.
 
 <p align="center">
