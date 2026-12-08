@@ -199,6 +199,7 @@
     <string name="enum_maintab_twin">Main</string>
     <string name="enum_maintab_cards">Cards</string>
     <string name="enum_maintab_hardware">Hardware</string>
+    <string name="enum_maintab_server">Server</string>
     <string name="fmt_refresh">Refresh interval: %1$d ms</string>
     <string name="fmt_opacity">Opacity: %1$d%%</string>
     <string name="fmt_source_code">Source code: %1$s</string>

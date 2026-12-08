@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+- Add optional pairing and telemetry sharing with a compatible v1 server.
+- Add separate opt-in sharing for location and device health information.
+- Improve remote telemetry updates and dashboard display.
+
 ## 1.1.1
 
 - Improve theme switching and dashboard appearance.

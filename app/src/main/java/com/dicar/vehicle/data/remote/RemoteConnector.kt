@@ -28,9 +28,10 @@ import kotlin.random.Random
 
 data class RemoteUi(val origin: String = "", val paired: Boolean = false, val enabled: Boolean = false,
                     val link: String? = null, val identity: String? = null, val expires: String? = null,
-                    val message: String = "")
+                    val message: String = "", val shareGps: Boolean = false, val shareHardware: Boolean = false)
 
 class RemoteConnector(context: Context, private val repository: VehicleRepository) {
+    private val optionalData = RemoteOptionalData(context.applicationContext)
     private val prefs = context.getSharedPreferences("remote_private", Context.MODE_PRIVATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val client = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
@@ -81,7 +82,8 @@ class RemoteConnector(context: Context, private val repository: VehicleRepositor
     private fun refresh(message: String = "") {
         val a = association()
         _ui.value = RemoteUi(origin = a?.origin ?: "", paired = a != null,
-            enabled = a != null && prefs.getBoolean("enabled", false), message = message)
+            enabled = a != null && prefs.getBoolean("enabled", false), message = message,
+            shareGps = prefs.getBoolean("share_gps", false), shareHardware = prefs.getBoolean("share_hardware", false))
     }
 
     private fun origin(input: String): String {
@@ -183,6 +185,12 @@ class RemoteConnector(context: Context, private val repository: VehicleRepositor
         restart()
     }
 
+    @Synchronized fun setOptionalSharing(gps: Boolean, enabled: Boolean) {
+        prefs.edit().putBoolean(if (gps) "share_gps" else "share_hardware", enabled).commit()
+        refresh()
+        restart()
+    }
+
     @Synchronized fun rotate() {
         if (rotating) return
         val a = association() ?: return
@@ -204,7 +212,7 @@ class RemoteConnector(context: Context, private val repository: VehicleRepositor
     @Synchronized fun forget() {
         if (rotating) return
         setEnabled(false)
-        prefs.edit().remove("association").commit()
+        prefs.edit().remove("association").putBoolean("share_gps", false).putBoolean("share_hardware", false).commit()
         refresh("Local association removed. Revoke the vehicle in the owner client.")
     }
 
@@ -221,6 +229,11 @@ class RemoteConnector(context: Context, private val repository: VehicleRepositor
         connection = scope.launch {
             var backoff = 1000L
             while (isActive) {
+                val supported = runCatching {
+                    val discovery = request("${a.origin}/.well-known/dicar")
+                    val caps = discovery.optJSONArray("capabilities") ?: JSONArray()
+                    (0 until caps.length()).map { caps.optString(it) }.toSet()
+                }.getOrDefault(emptySet())
                 val closed = CompletableDeferred<Unit>()
                 val writerScope = CoroutineScope(currentCoroutineContext())
                 val req = Request.Builder().url(a.origin.replaceFirst("https://", "wss://") + "/v1/ws/car")
@@ -230,11 +243,37 @@ class RemoteConnector(context: Context, private val repository: VehicleRepositor
                         writerScope.launch {
                             try {
                                 send(webSocket, "vehicle.capabilities", JSONObject().put("actions", JSONArray()).put("remote_enabled", false))
+                                var lastState: VehicleState? = null
+                                var lastSentAt = 0L
+                                var heartbeatAt = 0L
+                                var lastLocationPermission = optionalData.hasLocationPermission()
                                 while (isActive && !closed.isCompleted) {
+                                    val now = android.os.SystemClock.elapsedRealtime()
                                     val state = repository.observedState.value
-                                    if (state.source != null && state.timestamp > 0 && System.currentTimeMillis() - state.timestamp in 0..30_000) send(webSocket, "vehicle.state", snapshot(state))
-                                    send(webSocket, "heartbeat", JSONObject())
-                                    delay(10_000)
+                                    val fresh = state.source != null && state.timestamp > 0 &&
+                                        System.currentTimeMillis() - state.timestamp in 0..30_000
+                                    val locationPermission = optionalData.hasLocationPermission()
+                                    val permissionChanged = locationPermission != lastLocationPermission
+                                    val due = permissionChanged || lastState == null || now - lastSentAt >= 10_000 ||
+                                        (now - lastSentAt >= 1_000 && importantChange(lastState, state))
+                                    if ((fresh || permissionChanged || lastState == null) && due) {
+                                        val payload = if (state.timestamp > 0) snapshot(state) else JSONObject().put("observed_at", Instant.now().toString())
+                                        if ("gps_position" in supported && prefs.getBoolean("share_gps", false) && locationPermission)
+                                            payload.put("gps_position", optionalData.gps() ?: JSONObject.NULL)
+                                        if ("hardware_info" in supported && prefs.getBoolean("share_hardware", false))
+                                            payload.put("hardware_info", runCatching { optionalData.hardware() }.getOrNull() ?: JSONObject.NULL)
+                                        synchronized(this@RemoteConnector) {
+                                            if (socket === webSocket && prefs.getBoolean("enabled", false)) send(webSocket, "vehicle.state", payload)
+                                        }
+                                        lastLocationPermission = locationPermission
+                                        lastState = state
+                                        lastSentAt = now
+                                    }
+                                    if (heartbeatAt == 0L || now - heartbeatAt >= 10_000) {
+                                        send(webSocket, "heartbeat", JSONObject())
+                                        heartbeatAt = now
+                                    }
+                                    delay(250)
                                 }
                             } catch (_: Exception) { webSocket.cancel() }
                         }

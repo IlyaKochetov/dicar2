@@ -202,6 +202,7 @@
     <string name="enum_maintab_twin">Главная</string>
     <string name="enum_maintab_cards">Карточки</string>
     <string name="enum_maintab_hardware">Оборудование</string>
+    <string name="enum_maintab_server">Сервер</string>
     <string name="fmt_refresh">Интервал обновления: %1$d мс</string>
     <string name="fmt_opacity">Непрозрачность: %1$d%%</string>
     <string name="fmt_source_code">Исходный код: %1$s</string>

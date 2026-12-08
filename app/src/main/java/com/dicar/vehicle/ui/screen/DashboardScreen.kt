@@ -1,6 +1,9 @@
 package com.dicar.vehicle.ui.screen
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.dicar.vehicle.appContainer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -68,6 +71,7 @@ enum class MainTab(val label: String, val glyph: String) {
     TWIN("Twin", "⬢"),
     CARDS("Cards", "▦"),
     HARDWARE("Hardware", "▣"),
+    SERVER("Server", "☁"),
 }
 
 @Composable
@@ -140,6 +144,9 @@ fun DashboardScreen(viewModel: MainViewModel) {
                         MainTab.TWIN -> TwinPane(state, history, Modifier.fillMaxSize(), use3d = twin3d, evOnly = evOnly)
                         MainTab.CARDS -> CardsPane(state, pending, viewModel, evOnly)
                         MainTab.HARDWARE -> HardwareScreen(viewModel, Modifier.fillMaxSize())
+                        MainTab.SERVER -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            RemoteSettings(context.appContainer.remote)
+                        }
                     }
                 }
             }

@@ -1,6 +1,9 @@
 package com.dicar.vehicle.ui.screen
 
 import android.graphics.Bitmap
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.graphics.asImageBitmap
@@ -20,6 +23,11 @@ fun RemoteSettings(remote: RemoteConnector) {
     var confirmPair by remember { mutableStateOf(false) }
     var confirmSharing by remember { mutableStateOf(false) }
     var confirmForget by remember { mutableStateOf(false) }
+    var confirmGps by remember { mutableStateOf(false) }
+    var confirmHardware by remember { mutableStateOf(false) }
+    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        if (grants.values.any { it }) remote.setOptionalSharing(true, true)
+    }
     var confirmRotate by remember { mutableStateOf(false) }
     DisposableEffect(remote) { onDispose { remote.cancelPairing() } }
 
@@ -33,6 +41,15 @@ fun RemoteSettings(remote: RemoteConnector) {
             }
             TextButton(onClick = { confirmForget = true }) { Text("Remove association") }
         }
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Switch(checked = state.shareGps, onCheckedChange = { if (it) confirmGps = true else remote.setOptionalSharing(true, false) })
+            Spacer(Modifier.width(8.dp)); Text("Share GPS position")
+        }
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Switch(checked = state.shareHardware, onCheckedChange = { if (it) confirmHardware = true else remote.setOptionalSharing(false, false) })
+            Spacer(Modifier.width(8.dp)); Text("Share head-unit hardware info")
+        }
+        Text("Only sent when the server supports each category. GPS uses the system's last available fix and may be stale. Turning a category off clears it on the next snapshot; if offline, this happens after reconnection.", style = MaterialTheme.typography.bodySmall)
         TextButton(onClick = { confirmRotate = true }) { Text("Rotate credential") }
     } else if (state.link == null) {
         OutlinedTextField(value = origin, onValueChange = { origin = it }, label = { Text("HTTPS server origin") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -66,6 +83,14 @@ fun RemoteSettings(remote: RemoteConnector) {
         text = { Text("The operator of ${state.origin} can see decrypted vehicle telemetry and retains the latest snapshot.") },
         confirmButton = { TextButton(onClick = { confirmSharing = false; remote.setEnabled(true) }) { Text("Enable") } },
         dismissButton = { TextButton(onClick = { confirmSharing = false }) { Text("Cancel") } })
+    if (confirmGps) AlertDialog(onDismissRequest = { confirmGps = false }, title = { Text("Share GPS position?") },
+        text = { Text("The selected server operator can see your position and its latest snapshot is retained until replaced or unpaired. Android location permission is required.") },
+        confirmButton = { TextButton(onClick = { confirmGps = false; locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }) { Text("Continue") } },
+        dismissButton = { TextButton(onClick = { confirmGps = false }) { Text("Cancel") } })
+    if (confirmHardware) AlertDialog(onDismissRequest = { confirmHardware = false }, title = { Text("Share hardware info?") },
+        text = { Text("The selected server operator can see device and CPU model, CPU usage, memory, temperature and uptime. The latest snapshot is retained until replaced or unpaired. Device identifiers are excluded.") },
+        confirmButton = { TextButton(onClick = { confirmHardware = false; remote.setOptionalSharing(false, true) }) { Text("Enable") } },
+        dismissButton = { TextButton(onClick = { confirmHardware = false }) { Text("Cancel") } })
     if (confirmRotate) AlertDialog(onDismissRequest = { confirmRotate = false }, title = { Text("Rotate credential?") },
         text = { Text("Sharing will stop. If the response is lost, you must pair again and remove the old vehicle in the owner client.") },
         confirmButton = { TextButton(onClick = { confirmRotate = false; remote.rotate() }) { Text("Rotate") } },

@@ -134,5 +134,6 @@ fun MainTab.localizedLabel(): String = stringResource(when (this) {
     MainTab.TWIN -> R.string.enum_maintab_twin
     MainTab.CARDS -> R.string.enum_maintab_cards
     MainTab.HARDWARE -> R.string.enum_maintab_hardware
+    MainTab.SERVER -> R.string.enum_maintab_server
 })
 

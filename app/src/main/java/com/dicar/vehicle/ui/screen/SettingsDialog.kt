@@ -185,8 +185,6 @@ fun SettingsDialog(
                 )
 
                 HorizontalDivider()
-                RemoteSettings(context.appContainer.remote)
-                HorizontalDivider()
                 Text(stringResource(R.string.text_about), style = MaterialTheme.typography.titleSmall)
                 MetricRow(stringResource(R.string.text_current_version), BuildConfig.VERSION_NAME)
                 UpdateSection(

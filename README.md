@@ -12,7 +12,9 @@ A local vehicle dashboard and control app for BYD DiLink head units: reads live 
 renders a digital-twin dashboard, controls climate and windows, and offers a configurable
 floating overlay.
 
-Vehicle data stays on-device unless you explicitly pair a server and enable remote sharing. The selected server operator can see decrypted telemetry and retains the latest snapshot. Sharing is off by default; stop it in Settings. Removing the local association does not revoke a server credential: remove the vehicle in the owner client as well. Remote sharing does not send GPS, VIN, hardware identifiers or extended trip fields.\n\nThe update check asks GitHub for the latest release tag, manually by default; checking on launch is opt-in. The request carries no vehicle data or device identifier.
+Vehicle data stays on-device unless you explicitly pair a server and enable remote sharing. The selected server operator can see decrypted telemetry and retains the latest snapshot. Sharing is off by default; stop it in Settings. Removing the local association does not revoke a server credential: remove the vehicle in the owner client as well. Location and device health sharing can be enabled separately; location also requires Android permission. VIN and hardware identifiers are not sent.
+
+The update check asks GitHub for the latest release tag, manually by default; checking on launch is opt-in. The request carries no vehicle data or device identifier.
 
 Everything the hardware page reads also stays on the device. Exported reports **redact serial
 numbers, MAC addresses, IPs, the Android ID and similar device-identifying fields by default** —
@@ -26,7 +28,7 @@ requesting location permission, at the cost of not being able to show the Wi-Fi 
 
 ## Features
 
-Version 1.1.1 improves theme switching and dashboard layout and adds an EV-only display setting.
+Version 1.2.0 adds optional server pairing and telemetry sharing, with separate controls for location and device health data.
 
 | | |
 |---|---|
@@ -43,6 +45,14 @@ Version 1.1.1 improves theme switching and dashboard layout and adds an EV-only 
 <p align="center">
   <img src="docs/images/cards.png" width="48%" alt="English-language vehicle data cards with mock data">
   <img src="docs/images/ev%20mode.png" width="48%" alt="English-language EV dashboard with mock data">
+</p>
+
+## Server integration
+
+In Settings, pair with a compatible v1 server and enable sharing to send telemetry. Location and device health sharing are separate options and are off by default. The server operator can read the shared data. Removing the association locally does not revoke the server credential; remove the vehicle in the owner client too. Remote vehicle commands are disabled.
+
+<p align="center">
+  <img src="docs/images/server%20screen.png" width="48%" alt="Server integration settings">
 </p>
 
 ## How it gets the data
