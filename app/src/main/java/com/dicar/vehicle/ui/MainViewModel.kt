@@ -73,7 +73,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app), AcActions {
             /** Main screen and floating window maintain separate chart buffers using this shared sampling logic. */
             fun of(s: VehicleState) = HistorySample(
                 speed = s.speed,
-                power = s.batteryPower ?: s.power,
+                power = s.drivePower,
                 rpm = s.displayRpm?.toFloat(),
                 soc = s.soc,
                 electricRange = s.remainRangeElec?.toFloat(),
@@ -159,6 +159,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app), AcActions {
     fun setRefreshInterval(ms: Long) = settings.setRefreshInterval(ms)
 
     fun setSourceMode(mode: SourceMode) = settings.setSourceMode(mode)
+
+    val hideUnavailableOptions = settings.hideUnavailableOptions
+    fun setHideUnavailableOptions(enabled: Boolean) = settings.setHideUnavailableOptions(enabled)
 
     val evOnly = settings.evOnly
     fun setEvOnly(enabled: Boolean) = settings.setEvOnly(enabled)

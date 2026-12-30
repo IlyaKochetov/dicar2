@@ -23,6 +23,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,6 +33,12 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dicar.vehicle.util.Format
+
+internal val LocalHideUnavailableOptions = staticCompositionLocalOf { false }
+
+@Composable
+internal fun showReadings(vararg values: Any?): Boolean =
+    !LocalHideUnavailableOptions.current || values.any { it != null && it != Format.NA }
 
 /**
  * Data card: white surface, thin outline, no shadow and a subdued title.
@@ -70,6 +77,7 @@ fun DataCard(
 /** Large reading, such as speed or SOC, grayed out when unavailable. */
 @Composable
 fun BigMetric(value: String, unit: String, label: String, modifier: Modifier = Modifier, size: TextUnit = 44.sp) {
+    if (!showReadings(value)) return
     val na = value == Format.NA
     Column(modifier) {
         Row(verticalAlignment = Alignment.Bottom) {
@@ -96,6 +104,7 @@ fun BigMetric(value: String, unit: String, label: String, modifier: Modifier = M
 /** A label and value in one row. */
 @Composable
 fun MetricRow(label: String, value: String, modifier: Modifier = Modifier, valueColor: Color = Color.Unspecified) {
+    if (!showReadings(value)) return
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             label,
@@ -122,6 +131,7 @@ fun MetricPair(
     leftLabel: String, leftValue: String,
     rightLabel: String, rightValue: String,
 ) {
+    if (!showReadings(leftValue, rightValue)) return
     Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         MetricRow(leftLabel, leftValue, Modifier.weight(1f))
         MetricRow(rightLabel, rightValue, Modifier.weight(1f))
@@ -131,6 +141,7 @@ fun MetricPair(
 /** Percentage bar for accelerator, brake or SOC; null displays an empty bar and N/A. */
 @Composable
 fun PercentBar(label: String, value: Float?, color: Color = MaterialTheme.colorScheme.primary) {
+    if (!showReadings(value)) return
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         MetricRow(label, Format.num(value, unit = "%"))
         LinearProgressIndicator(
@@ -157,6 +168,7 @@ fun Stepper(
     onPlus: () -> Unit,
     enabled: Boolean = true,
 ) {
+    if (!showReadings(value)) return
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val valueWidth = 110.dp + (maxWidth - 222.dp).coerceAtLeast(0.dp) * 0.15f
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

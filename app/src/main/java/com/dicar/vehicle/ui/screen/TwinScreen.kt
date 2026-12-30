@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.dicar.vehicle.ui.localizedVehicleValue
+import com.dicar.vehicle.ui.displayOnOff
 import com.dicar.vehicle.ui.localizedEnergyFlow
 import androidx.compose.ui.res.stringResource
 import com.dicar.vehicle.R
@@ -43,6 +44,7 @@ import com.dicar.vehicle.ui.components.MetricRow
 import com.dicar.vehicle.ui.components.SignedBar
 import com.dicar.vehicle.ui.components.SignedBarScale
 import com.dicar.vehicle.ui.components.StatusPill
+import com.dicar.vehicle.ui.components.showReadings
 import com.dicar.vehicle.util.Format
 
 /**
@@ -110,17 +112,22 @@ private fun ChargingStatusCard(state: VehicleState, modifier: Modifier = Modifie
 /** EV driving information and current safety statuses. */
 @Composable
 private fun EvDrivingCard(state: VehicleState, modifier: Modifier = Modifier) {
-    val power = state.batteryPower ?: state.power
-    DataCard(title = stringResource(R.string.text_drive_power), modifier = modifier) {
-        HeroNumber(power, stringResource(R.string.unit_power), size = 36.sp, signed = true)
-        SignedBar(power, maxPositive = MAX_DRIVE_KW, maxNegative = MAX_REGEN_KW)
-        SignedBarScale(stringResource(R.string.text_regen), "0", stringResource(R.string.text_drive))
+    val power = state.drivePower
+    val showPower = showReadings(power)
+    val tyre = tyreSummary(state)
+    val door = doorSummary(state)
+    val radar = radarSummary(state)
+    if (!showPower && !showReadings(state.speed, state.insideTemp, state.outsideTemp, tyre, door, radar)) return
+
+    DataCard(title = stringResource(if (showPower) R.string.text_drive_power else R.string.label_driving_powertrain), modifier = modifier) {
+        if (showPower) {
+            HeroNumber(power, stringResource(R.string.unit_power), size = 36.sp, signed = true)
+            SignedBar(power, maxPositive = MAX_DRIVE_KW, maxNegative = MAX_REGEN_KW)
+            SignedBarScale(stringResource(R.string.text_regen), "0", stringResource(R.string.text_drive))
+        }
         MetricRow(stringResource(R.string.label_speed), Format.num(state.speed, unit = stringResource(R.string.unit_speed)))
         MetricRow(stringResource(R.string.ui_cabin_temperature), Format.num(state.insideTemp, 1, stringResource(R.string.unit_celsius)))
         MetricRow(stringResource(R.string.ui_outside_temperature), Format.num(state.outsideTemp, 1, stringResource(R.string.unit_celsius)))
-        val tyre = tyreSummary(state)
-        val door = doorSummary(state)
-        val radar = radarSummary(state)
         listOfNotNull(radar, tyre, door).forEach { (message, alert) ->
             Text(message, style = MaterialTheme.typography.labelMedium,
                 color = if (alert) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -143,16 +150,24 @@ private fun MotorRpmBar(state: VehicleState) {
 @Composable
 private fun RpmCard(state: VehicleState, modifier: Modifier = Modifier) {
     val isEngine = state.engineRpm != null
-    DataCard(title = stringResource(if (state.engineRpm != null) R.string.rpm_engine else R.string.rpm_motor), modifier = modifier) {
-        DialGauge(
+    val flow = localizedEnergyFlow(state.energyFlow) ?: Format.text(localizedVehicleValue(state.workMode))
+    val showGauge = showReadings(state.displayRpm)
+    if (!showGauge && !showReadings(flow)) return
+    val title = when {
+        !showGauge -> R.string.label_driving_powertrain
+        isEngine -> R.string.rpm_engine
+        else -> R.string.rpm_motor
+    }
+    DataCard(title = stringResource(title), modifier = modifier) {
+        if (showGauge) DialGauge(
             value = state.displayRpm?.toFloat(),
             max = if (isEngine) ENGINE_MAX_RPM else MOTOR_MAX_RPM,
             unit = stringResource(R.string.unit_rpm),
             redlineFrom = if (isEngine) ENGINE_REDLINE_RPM else null,
             modifier = Modifier.fillMaxWidth().weight(1f),
         )
-        Text(
-            text = localizedEnergyFlow(state.energyFlow) ?: Format.text(localizedVehicleValue(state.workMode)),
+        if (showReadings(flow)) Text(
+            text = flow,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -183,30 +198,38 @@ private fun PowerCardPane(state: VehicleState, history: List<MainViewModel.Histo
         }
         return
     }
-    if (evOnly && (state.speed ?: 0f) > 0f) {
+    if (evOnly && (state.speed ?: 0f) > 0f && showReadings(state.remainRangeElec)) {
         ElectricRangeCard(state, history, modifier)
         return
     }
     val scheme = MaterialTheme.colorScheme
-    val power = state.batteryPower ?: state.power
-    DataCard(title = stringResource(R.string.text_drive_power), modifier = modifier) {
-        HeroNumber(power, stringResource(R.string.unit_power), size = 40.sp, signed = true)
-        SignedBar(power, maxPositive = MAX_DRIVE_KW, maxNegative = MAX_REGEN_KW)
-        SignedBarScale(stringResource(R.string.text_regen), "0", stringResource(R.string.text_drive))
-        Spacer(Modifier.height(2.dp))
+    val power = state.drivePower
+    val showPower = showReadings(power)
+    val electricRange = state.remainRangeElec
+    val combinedRange = if (evOnly) null else combinedRange(state)
+    val fuel = if (evOnly) null else state.fuelPercent
+    if (!showPower && !showReadings(state.soc, fuel, electricRange, combinedRange, state.displayRpm.takeIf { evOnly })) return
+
+    DataCard(title = stringResource(if (showPower) R.string.text_drive_power else R.string.label_battery_energy), modifier = modifier) {
+        if (showPower) {
+            HeroNumber(power, stringResource(R.string.unit_power), size = 40.sp, signed = true)
+            SignedBar(power, maxPositive = MAX_DRIVE_KW, maxNegative = MAX_REGEN_KW)
+            SignedBarScale(stringResource(R.string.text_regen), "0", stringResource(R.string.text_drive))
+            Spacer(Modifier.height(2.dp))
+        }
         LabeledBar(stringResource(R.string.text_battery), state.soc, scheme.secondary)
         if (!evOnly) LabeledBar(stringResource(R.string.text_fuel), state.fuelPercent, scheme.tertiary)
         Spacer(Modifier.weight(1f))
-        Row(Modifier.fillMaxWidth()) {
+        if (showReadings(electricRange, combinedRange)) Row(Modifier.fillMaxWidth()) {
             val style = MaterialTheme.typography.labelLarge
-            Text(
-                stringResource(R.string.fmt_electric, Format.num(state.remainRangeElec, unit = stringResource(R.string.unit_km))),
+            if (showReadings(electricRange)) Text(
+                stringResource(R.string.fmt_electric, Format.num(electricRange, unit = stringResource(R.string.unit_km))),
                 style = style,
                 color = scheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
-            if (!evOnly) Text(
-                stringResource(R.string.fmt_combined, Format.num(combinedRange(state), unit = stringResource(R.string.unit_km))),
+            if (!evOnly && showReadings(combinedRange)) Text(
+                stringResource(R.string.fmt_combined, Format.num(combinedRange, unit = stringResource(R.string.unit_km))),
                 style = style,
                 color = scheme.onSurfaceVariant,
             )
@@ -293,7 +316,10 @@ private fun TrendStrip(state: VehicleState, history: List<MainViewModel.HistoryS
     // Plot available engine and motor RPM separately. A separate primary RPM line
     // would duplicate engine RPM when the engine is present.
     val series = buildList {
-        add(ChartSeries(stringResource(R.string.text_power), stringResource(R.string.unit_power), scheme.secondary, history.map { it.power }, baseline = 0f))
+        val power = history.map { it.power }
+        if (showReadings(power.firstOrNull { it != null })) {
+            add(ChartSeries(stringResource(R.string.text_drive_power), stringResource(R.string.unit_power), scheme.secondary, power, baseline = 0f))
+        }
         if (!evOnly && history.any { it.engineRpm != null }) {
             add(ChartSeries(stringResource(R.string.text_engine), stringResource(R.string.unit_rpm), scheme.error, history.map { it.engineRpm }, baseline = 0f))
         }
@@ -301,10 +327,16 @@ private fun TrendStrip(state: VehicleState, history: List<MainViewModel.HistoryS
             add(ChartSeries(stringResource(R.string.text_motor), stringResource(R.string.unit_rpm), scheme.primary, history.map { it.motorRpm }, baseline = 0f))
         }
         // Fall back to primary RPM if neither separate RPM is available.
-        if (!evOnly && size == 1 && history.any { it.rpm != null }) {
+        if (!evOnly && history.none { it.engineRpm != null || it.motorRpm != null } && history.any { it.rpm != null }) {
             add(ChartSeries(stringResource(R.string.unit_label_rpm), stringResource(R.string.unit_rpm), scheme.primary, history.map { it.rpm }, baseline = 0f))
         }
     }
+    val radar = radarSummary(state)
+    val climate = acSummary(state)
+    val tyre = tyreSummary(state)
+    val door = doorSummary(state)
+    if (series.isEmpty() && !showReadings(radar, climate, tyre, door)) return
+
     DataCard(title = null) {
         Row(
             Modifier.fillMaxWidth().height(62.dp),
@@ -315,12 +347,10 @@ private fun TrendStrip(state: VehicleState, history: List<MainViewModel.HistoryS
             ChartCanvas(series, Modifier.weight(1f).fillMaxHeight())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 // Show radar only when active (reverse gear or probe readings), avoiding a persistent unhelpful N/A.
-                radarSummary(state)?.let { (text, alert) -> StatusPill(text, alert = alert) }
-                StatusPill(acSummary(state))
-                val tyre = tyreSummary(state)
-                StatusPill(tyre.first, alert = tyre.second)
-                val door = doorSummary(state)
-                StatusPill(door.first, alert = door.second)
+                radar?.let { (text, alert) -> StatusPill(text, alert = alert) }
+                climate?.let { StatusPill(it) }
+                tyre?.let { (text, alert) -> StatusPill(text, alert = alert) }
+                door?.let { (text, alert) -> StatusPill(text, alert = alert) }
             }
         }
     }
@@ -339,26 +369,28 @@ private fun radarSummary(state: VehicleState): Pair<String, Boolean>? {
 }
 
 @Composable
-private fun acSummary(state: VehicleState): String = when (state.acOn) {
-    null -> stringResource(R.string.fmt_climate, Format.NA)
+private fun acSummary(state: VehicleState): String? = when (state.acOn) {
+    null -> if (showReadings(state.acOn)) stringResource(R.string.fmt_climate, Format.NA) else null
     false -> stringResource(R.string.msg_climate_off)
-    true -> stringResource(if (state.acAuto == true) R.string.fmt_climate_auto else R.string.fmt_climate, Format.num(state.acTempDriver, 1, stringResource(R.string.unit_celsius)))
+    true -> if (showReadings(state.acTempDriver)) {
+        stringResource(if (state.acAuto == true) R.string.fmt_climate_auto else R.string.fmt_climate, Format.num(state.acTempDriver, 1, stringResource(R.string.unit_celsius)))
+    } else displayOnOff(state.acOn).let { stringResource(R.string.fmt_climate, it) }
 }
 
 /** Returns text to alert status; show N/A when all four wheels are unavailable. */
 @Composable
-private fun tyreSummary(state: VehicleState): Pair<String, Boolean> {
+private fun tyreSummary(state: VehicleState): Pair<String, Boolean>? {
     val values = state.tirePressure.toList().filterNotNull()
-    if (values.isEmpty()) return stringResource(R.string.fmt_tyres, Format.NA) to false
+    if (values.isEmpty()) return if (showReadings(null)) stringResource(R.string.fmt_tyres, Format.NA) to false else null
     val bad = values.any { it < TYRE_MIN_KPA || it > TYRE_MAX_KPA }
     return if (bad) stringResource(R.string.msg_tyre_alert) to true else stringResource(R.string.msg_tyre_ok) to false
 }
 
 @Composable
-private fun doorSummary(state: VehicleState): Pair<String, Boolean> {
+private fun doorSummary(state: VehicleState): Pair<String, Boolean>? {
     val d = state.doors
     val all = listOf(d.fl, d.fr, d.rl, d.rr, d.hood, d.trunk)
-    if (all.all { it == null }) return stringResource(R.string.fmt_doors, Format.NA) to false
+    if (all.all { it == null }) return if (showReadings(null)) stringResource(R.string.fmt_doors, Format.NA) to false else null
     return if (all.any { it == true }) stringResource(R.string.msg_door_open) to true else stringResource(R.string.msg_doors_closed) to false
 }
 

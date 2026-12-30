@@ -1,4 +1,5 @@
 <resources>
+    <string name="settings_hide_unavailable_options">Скрывать недоступные функции</string>
     <string name="settings_ev_only">Только электромобиль</string>
     <string name="settings_language">Язык</string>
     <string name="language_system">Как в системе</string>
@@ -254,6 +255,7 @@
     <string name="flow_engine_battery">Двигатель + батарея → колёса</string>
     <string name="flow_engine">Двигатель → колёса</string>
     <string name="flow_battery">Батарея → электромотор → колёса</string>
+    <string name="flow_vehicle_systems">Батарея → Системы автомобиля</string>
     <string name="flow_stationary">Стоянка / значимый поток энергии отсутствует</string>
     <string name="rpm_engine">Обороты двигателя</string>
     <string name="rpm_motor">Обороты электромотора</string>

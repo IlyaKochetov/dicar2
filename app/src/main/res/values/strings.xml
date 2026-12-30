@@ -1,4 +1,5 @@
 <resources>
+    <string name="settings_hide_unavailable_options">Hide unavailable options</string>
     <string name="settings_ev_only">EV only</string>
     <string name="app_name">DiCar International</string>
     <string name="label_battery_energy">Battery &amp; energy</string>
@@ -253,6 +254,7 @@
     <string name="flow_engine_battery">Engine + Battery → Wheels</string>
     <string name="flow_engine">Engine → Wheels</string>
     <string name="flow_battery">Battery → Motor → Wheels</string>
+    <string name="flow_vehicle_systems">Battery → Vehicle systems</string>
     <string name="flow_stationary">Stationary / no significant energy flow</string>
     <string name="rpm_engine">Engine RPM</string>
     <string name="rpm_motor">Motor RPM</string>

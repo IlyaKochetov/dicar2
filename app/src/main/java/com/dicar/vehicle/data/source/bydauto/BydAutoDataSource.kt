@@ -7,6 +7,7 @@ import com.dicar.vehicle.data.commandLabel
 import com.dicar.vehicle.data.model.AcCycleMode
 import com.dicar.vehicle.data.model.CommandResult
 import com.dicar.vehicle.data.model.DataSourceType
+import com.dicar.vehicle.data.model.GlassZone
 import com.dicar.vehicle.data.model.Openings
 import com.dicar.vehicle.data.model.Radar
 import com.dicar.vehicle.data.model.QuickAction
@@ -183,6 +184,10 @@ class BydAutoDataSource(private val context: Context, transport: AdbTransport) :
                 int(m.WINDOW_FL, 0, 100), int(m.WINDOW_FR, 0, 100),
                 int(m.WINDOW_RL, 0, 100), int(m.WINDOW_RR, 0, 100),
             ),
+            windowOpen = Wheels(
+                bool(m.windowOpen(GlassZone.WINDOW_FL)), bool(m.windowOpen(GlassZone.WINDOW_FR)),
+                bool(m.windowOpen(GlassZone.WINDOW_RL)), bool(m.windowOpen(GlassZone.WINDOW_RR)),
+            ),
             sunroofPercent = int(m.SUNROOF, 0, 100),
             sunshadePercent = int(m.SUNSHADE, 0, 100),
             tirePressure = Wheels(
@@ -302,12 +307,9 @@ class BydAutoDataSource(private val context: Context, transport: AdbTransport) :
             is VehicleCommand.SeatVent -> seat(command.seat, command.level, m.SEAT_SET_VENT,
                 if (command.seat == Zone.DRIVER) m.SEAT_VENT_DRIVER_SET_FID else m.SEAT_VENT_PASSENGER_SET_FID)
 
-            is VehicleCommand.Glass -> {
-                val symbol = m.GLASS_SET_FIDS[command.zone]
-                    ?: return CommandResult.Unsupported(context.getString(R.string.byd_write_missing, context.commandLabel(command)))
-                val percent = if (command.open) m.GLASS_OPEN_PERCENT else m.GLASS_CLOSE_PERCENT
-                toCommandResult(writeFidSym(Dev.BODYWORK, symbol, null, percent), command.zone.label)
-            }
+            is VehicleCommand.Glass -> toCommandResult(
+                current.sendGlassCommand(command, featureIds::resolve), command.zone.label,
+            )
 
             is VehicleCommand.Quick -> when (command.action) {
                 QuickAction.FRONT_DEFROST -> namedThenFid(

@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.2.1
 
+- Hide unavailable vehicle controls and readings by default. Change this in Settings with **Hide unavailable options**.
+- Show propulsion power separately from battery power so stationary loads such as the heater do not appear as driving or regeneration.
+- Add a dedicated charging view in the Twin dashboard.
+- Add BYDAuto fallbacks for individual window controls, window status, and cabin temperature. Availability depends on model and firmware.
 - Attempt to start vehicle monitoring in the background after a full head-unit boot, without opening the dashboard. Startup depends on Android and head-unit firmware.
 
 ## 1.2.0

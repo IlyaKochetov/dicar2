@@ -25,10 +25,22 @@ import com.dicar.vehicle.util.Format
 /** Driving and powertrain card: F01-F08 and F37 energy flow. */
 @Composable
 fun PowerCard(state: VehicleState, modifier: Modifier = Modifier, evOnly: Boolean = false) {
-    DataCard(title = stringResource(R.string.label_driving_powertrain), modifier = modifier, trailing = { GearBadge(state.gear) }) {
-        Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+    val showHighlights = showReadings(state.speed, state.drivePower)
+    val showGear = showReadings(state.gear)
+    val showEngine = !evOnly && showReadings(state.engineRpm, state.enginePower, state.workMode)
+    val showMotor = showReadings(state.motorRpmFront, state.motorRpmRear, state.motorPower)
+    val showPedals = showReadings(state.accelerator, state.brake)
+    val showMode = showReadings(state.driveMode, state.energyFlow, state.workMode.takeUnless { evOnly })
+    if (!showHighlights && !showGear && !showEngine && !showMotor && !showPedals && !showMode) return
+
+    DataCard(
+        title = stringResource(R.string.label_driving_powertrain),
+        modifier = modifier,
+        trailing = if (showGear) ({ GearBadge(state.gear) }) else null,
+    ) {
+        if (showHighlights) Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
             BigMetric(Format.num(state.speed), stringResource(R.string.unit_speed), stringResource(R.string.label_speed))
-            BigMetric(Format.num(state.power, 1), stringResource(R.string.unit_power), stringResource(R.string.label_total_power))
+            BigMetric(Format.num(state.drivePower, 1), stringResource(R.string.unit_power), stringResource(R.string.text_drive_power))
         }
         if (!evOnly) MetricPair(
             stringResource(R.string.label_engine_rpm), Format.num(state.engineRpm, unit = stringResource(R.string.unit_rpm)),
@@ -41,7 +53,7 @@ fun PowerCard(state: VehicleState, modifier: Modifier = Modifier, evOnly: Boolea
         MetricRow(stringResource(R.string.label_motor_power), Format.num(state.motorPower, 1, stringResource(R.string.unit_power)))
         PercentBar(stringResource(R.string.label_accelerator_position), state.accelerator, MaterialTheme.colorScheme.secondary)
         PercentBar(stringResource(R.string.label_brake_position), state.brake, MaterialTheme.colorScheme.error)
-        HorizontalDivider()
+        if (showMode && (showHighlights || showEngine || showMotor || showPedals)) HorizontalDivider()
         if (!evOnly) MetricPair(
             stringResource(R.string.label_powertrain_mode), Format.text(localizedVehicleValue(state.workMode)),
             stringResource(R.string.label_drive_mode), Format.text(localizedVehicleValue(state.driveMode)),

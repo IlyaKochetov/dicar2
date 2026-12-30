@@ -34,6 +34,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import com.dicar.vehicle.ui.localizedVehicleValue
 import com.dicar.vehicle.ui.localizedLabel
 import androidx.compose.ui.res.stringResource
@@ -57,6 +58,8 @@ import com.dicar.vehicle.ui.components.AcPanel
 import com.dicar.vehicle.ui.components.BatteryCard
 import com.dicar.vehicle.ui.components.BodyCard
 import com.dicar.vehicle.ui.components.GearBadge
+import com.dicar.vehicle.ui.components.LocalHideUnavailableOptions
+import com.dicar.vehicle.ui.components.showReadings
 import com.dicar.vehicle.ui.components.MiscCard
 import com.dicar.vehicle.ui.components.PowerCard
 import com.dicar.vehicle.ui.components.StatusDot
@@ -78,6 +81,7 @@ enum class MainTab(val label: String, val glyph: String) {
 fun DashboardScreen(viewModel: MainViewModel) {
     val rawState by viewModel.state.collectAsStateWithLifecycle()
     val evOnly by viewModel.evOnly.collectAsStateWithLifecycle()
+    val hideUnavailableOptions by viewModel.hideUnavailableOptions.collectAsStateWithLifecycle()
     val state = if (evOnly) rawState.copy(engineRpm = null, enginePower = null, workMode = null) else rawState
     val pending by viewModel.pendingKeys.collectAsStateWithLifecycle()
     val intervalMs by viewModel.refreshIntervalMs.collectAsStateWithLifecycle()
@@ -129,23 +133,25 @@ fun DashboardScreen(viewModel: MainViewModel) {
                     )
                 }
                 Column(Modifier.fillMaxSize()) {
-                    StatusStrip(
-                        state = state,
-                        intervalMs = intervalMs,
-                        compact = wide,
-                        tab = tab,
-                        onTab = { tab = it },
-                        floatingOn = floatingOn,
-                        onToggleFloating = toggleFloating,
-                        onSettings = { showSettings = true },
-                    )
-                    state.error?.let { ErrorBanner(it) }
-                    when (tab) {
-                        MainTab.TWIN -> TwinPane(state, history, Modifier.fillMaxSize(), use3d = twin3d, evOnly = evOnly)
-                        MainTab.CARDS -> CardsPane(state, pending, viewModel, evOnly)
-                        MainTab.HARDWARE -> HardwareScreen(viewModel, Modifier.fillMaxSize())
-                        MainTab.SERVER -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            RemoteSettings(context.appContainer.remote)
+                    CompositionLocalProvider(LocalHideUnavailableOptions provides hideUnavailableOptions) {
+                        StatusStrip(
+                            state = state,
+                            intervalMs = intervalMs,
+                            compact = wide,
+                            tab = tab,
+                            onTab = { tab = it },
+                            floatingOn = floatingOn,
+                            onToggleFloating = toggleFloating,
+                            onSettings = { showSettings = true },
+                        )
+                        state.error?.let { ErrorBanner(it) }
+                        when (tab) {
+                            MainTab.TWIN -> TwinPane(state, history, Modifier.fillMaxSize(), use3d = twin3d, evOnly = evOnly)
+                            MainTab.CARDS -> CardsPane(state, pending, viewModel, evOnly)
+                            MainTab.HARDWARE -> HardwareScreen(viewModel, Modifier.fillMaxSize())
+                            MainTab.SERVER -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                RemoteSettings(context.appContainer.remote)
+                            }
                         }
                     }
                 }
@@ -160,6 +166,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
             probe = probe,
             twin3dEnabled = twin3d,
             evOnly = evOnly,
+            hideUnavailableOptions = hideUnavailableOptions,
             update = update,
             autoCheckUpdate = autoCheckUpdate,
             floatingBlocks = floatingBlocks,
@@ -168,6 +175,7 @@ fun DashboardScreen(viewModel: MainViewModel) {
             onSourceModeChange = viewModel::setSourceMode,
             onTwin3dChange = viewModel::setTwin3dEnabled,
             onEvOnlyChange = viewModel::setEvOnly,
+            onHideUnavailableOptionsChange = viewModel::setHideUnavailableOptions,
             onCheckUpdate = viewModel::checkUpdate,
             onAutoCheckUpdateChange = viewModel::setAutoCheckUpdate,
             onToggleFloatingBlock = viewModel::toggleFloatingBlock,
@@ -294,17 +302,19 @@ private fun StatusStrip(
         }
         GearBadge(state.gear)
         val (powerText, powerColor) = powertrainStatus(state)
-        StatusDot(powerText, powerColor)
-        Text(
-            modeSummary(state),
+        if (showReadings(state.displayRpm)) StatusDot(powerText, powerColor)
+        val mode = modeSummary(state)
+        if (showReadings(mode)) Text(
+            mode,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
+        else Spacer(Modifier.weight(1f))
         SourceChip(state, intervalMs)
-        Text(
+        if (showReadings(state.outsideTemp)) Text(
             stringResource(R.string.fmt_outside, Format.num(state.outsideTemp, 0, stringResource(R.string.unit_celsius))),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

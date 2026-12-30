@@ -48,6 +48,7 @@ fun HeroNumber(
     signed: Boolean = false,
     color: Color = Color.Unspecified,
 ) {
+    if (!showReadings(value)) return
     val na = value == null
     val text = when {
         na -> Format.NA
@@ -160,6 +161,7 @@ fun LabeledBar(
     decimals: Int = 0,
     maxValue: Float = 100f,
 ) {
+    if (!showReadings(value)) return
     val fraction by animateFloatAsState(
         targetValue = ((value ?: 0f) / maxValue).coerceIn(0f, 1f),
         label = "labeled-bar",
@@ -213,6 +215,7 @@ fun StatusPill(text: String, modifier: Modifier = Modifier, alert: Boolean = fal
 /** Gear badge with a gray placeholder when unavailable. */
 @Composable
 fun GearBadge(gear: String?, modifier: Modifier = Modifier, size: Dp = 34.dp) {
+    if (!showReadings(Format.text(gear))) return
     val known = !gear.isNullOrBlank()
     Box(
         modifier

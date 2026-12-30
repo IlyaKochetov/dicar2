@@ -1,6 +1,7 @@
 package com.dicar.vehicle.data.source.bydauto
 
 import com.dicar.vehicle.data.model.AcWindMode
+import com.dicar.vehicle.data.model.GlassZone
 
 /**
  * BYDAuto interface mapping; update this file after probing a vehicle (requirement 2.6).
@@ -161,8 +162,11 @@ object BydApiMap {
     val AC_TEMP_PASSENGER = listOf(getter(Dev.AC, "getTemprature", AC_ZONE_PASSENGER), fid(Dev.AC, "Ac.AC_TEMP_DEPUTY"))
     val OUTSIDE_TEMP = listOf(getter(Dev.AC, "getTemprature", AC_ZONE_OUTSIDE), fid(Dev.AC, "Ac.AC_TEMP_OUT"))
 
-    /** This firmware lacks AC_TEMP_INSIDE and an interior temperature getter; retain FID for other firmware. */
-    val INSIDE_TEMP = listOf(fid(Dev.AC, "Ac.AC_TEMP_INSIDE") /*[D5]*/)
+    /** Filtered cabin sensor on DiLink 5.1. The unfiltered sensor is available on some DiLink 5 firmware. */
+    val INSIDE_TEMP = listOf(
+        fid(Dev.AC, "Ac.AC_TEMP_INSIDE_FILTERING"),
+        fid(Dev.AC, "Ac.AC_TEMP_INSIDE") /*[D5]*/,
+    )
 
     /** AC_WINDLEVEL_0..7 [D4] */
     val AC_FAN_LEVEL = listOf(getter(Dev.AC, "getAcWindLevel"), fid(Dev.AC, "Ac.AC_WIND_LEVEL"))
@@ -216,6 +220,8 @@ object BydApiMap {
     val WINDOW_RR = listOf(getter(Dev.BODYWORK, "getWindowOpenPercent", 4), fid(Dev.BODYWORK, "Bodywork.BODYWORK_WINDOW_RIGHT_REAR_PERCENT"))
     val SUNROOF = listOf(getter(Dev.BODYWORK, "getWindowOpenPercent", 5), fid(Dev.BODYWORK, "Bodywork.BODYWORK_MOON_ROOF_OPEN_PERCENT"))
     val SUNSHADE = listOf(getter(Dev.BODYWORK, "getWindowOpenPercent", 6), fid(Dev.BODYWORK, "Bodywork.BODYWORK_SUNSHADE_PANEL_PERCENT"))
+
+    fun windowOpen(zone: GlassZone) = listOf(getter(Dev.BODYWORK, "getWindowState", WINDOW_CONTROLS.getValue(zone).area))
 
     /** getTyrePressureValue(区域) kPa：TYRE_COMMAND_AREA_LEFT_FRONT=1 RIGHT_FRONT=2 LEFT_REAR=3 RIGHT_REAR=4 [D4] */
     val TIRE_PRESSURE_FL = listOf(getter(Dev.TYRE, "getTyrePressureValue", 1), fid(Dev.TYRE, "Tyre.TYRE_PRESSURE_VALUE_LEFT_FRONT"))
@@ -280,16 +286,29 @@ object BydApiMap {
      * 车窗 / 天窗 / 遮阳帘控制：统一写「目标开度」0..100 [D4 符号][D5 车窗实车验证]。
      * 比写开关指令好的地方是编码明确（0 关、100 全开），不必猜 OPEN/CLOSE 的枚举值。
      */
-    val GLASS_SET_FIDS: Map<com.dicar.vehicle.data.model.GlassZone, String> = mapOf(
-        com.dicar.vehicle.data.model.GlassZone.WINDOW_FL to "Bodywork.BODYWORK_LF_WINDOW_TARGET_POSITION_SET",
-        com.dicar.vehicle.data.model.GlassZone.WINDOW_FR to "Bodywork.BODYWORK_RF_WINDOW_TARGET_POSITION_SET",
-        com.dicar.vehicle.data.model.GlassZone.WINDOW_RL to "Bodywork.BODYWORK_LR_WINDOW_TARGET_POSITION_SET",
-        com.dicar.vehicle.data.model.GlassZone.WINDOW_RR to "Bodywork.BODYWORK_RR_WINDOW_TARGET_POSITION_SET",
-        com.dicar.vehicle.data.model.GlassZone.SUNROOF to "Bodywork.BODYWORK_MOON_ROOF_OPEN_PERCENT_SET",
-        com.dicar.vehicle.data.model.GlassZone.SUNSHADE to "Bodywork.BODYWORK_SUNSHADE_PANEL_PERCENT_SET",
+    val GLASS_SET_FIDS: Map<GlassZone, String> = mapOf(
+        GlassZone.WINDOW_FL to "Bodywork.BODYWORK_LF_WINDOW_TARGET_POSITION_SET",
+        GlassZone.WINDOW_FR to "Bodywork.BODYWORK_RF_WINDOW_TARGET_POSITION_SET",
+        GlassZone.WINDOW_RL to "Bodywork.BODYWORK_LR_WINDOW_TARGET_POSITION_SET",
+        GlassZone.WINDOW_RR to "Bodywork.BODYWORK_RR_WINDOW_TARGET_POSITION_SET",
+        GlassZone.SUNROOF to "Bodywork.BODYWORK_MOON_ROOF_OPEN_PERCENT_SET",
+        GlassZone.SUNSHADE to "Bodywork.BODYWORK_SUNSHADE_PANEL_PERCENT_SET",
     )
     const val GLASS_OPEN_PERCENT = 100
     const val GLASS_CLOSE_PERCENT = 0
+
+    /** Single-window control on firmware without target-position writes. */
+    data class WindowControl(val area: Int, val fid: String)
+
+    val WINDOW_CONTROLS = mapOf(
+        GlassZone.WINDOW_FL to WindowControl(1, "Bodywork.BODYWORK_LF_WINDOW_CTRL_SET"),
+        GlassZone.WINDOW_FR to WindowControl(2, "Bodywork.BODYWORK_RF_WINDOW_CTRL_SET"),
+        GlassZone.WINDOW_RL to WindowControl(3, "Bodywork.BODYWORK_LR_WINDOW_CTRL_SET"),
+        GlassZone.WINDOW_RR to WindowControl(4, "Bodywork.BODYWORK_RR_WINDOW_CTRL_SET"),
+    )
+    const val WINDOW_SET_STATE = "setBodyWindowCtrlState"
+    const val WINDOW_OPEN = 1
+    const val WINDOW_CLOSE = 2
 
     // =====================================================================
     // Read: other

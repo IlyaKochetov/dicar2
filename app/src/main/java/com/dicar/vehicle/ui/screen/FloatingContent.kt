@@ -32,6 +32,8 @@ import com.dicar.vehicle.ui.components.CarDiagram
 import com.dicar.vehicle.ui.components.ChartSeries
 import com.dicar.vehicle.ui.components.HistoryChart
 import com.dicar.vehicle.ui.components.MetricRow
+import com.dicar.vehicle.ui.components.LocalHideUnavailableOptions
+import com.dicar.vehicle.ui.components.showReadings
 import com.dicar.vehicle.util.Format
 
 /**
@@ -87,22 +89,24 @@ fun FloatingContent(
                 )
             }
 
-            if (FloatingBlock.READOUT in blocks) {
+            if (FloatingBlock.READOUT in blocks && showReadings(state.speed, state.gear)) {
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        Format.num(state.speed),
-                        fontSize = 34.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (state.speed == null) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        " " + stringResource(R.string.unit_speed),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 6.dp),
-                    )
+                    if (showReadings(state.speed)) {
+                        Text(
+                            Format.num(state.speed),
+                            fontSize = 34.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (state.speed == null) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            " " + stringResource(R.string.unit_speed),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 6.dp),
+                        )
+                    }
                     Spacer(Modifier.weight(1f))
-                    Text(
+                    if (showReadings(state.gear)) Text(
                         Format.text(state.gear),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
@@ -111,18 +115,18 @@ fun FloatingContent(
                 }
             }
 
-            if (FloatingBlock.GAUGES in blocks) {
+            if (FloatingBlock.GAUGES in blocks && showReadings(state.displayRpm, state.drivePower, state.soc)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ArcGauge(
+                    if (showReadings(state.displayRpm)) ArcGauge(
                         value = state.displayRpm?.toFloat(), min = 0f, max = 12000f,
                         label = stringResource(R.string.unit_label_rpm), unit = stringResource(R.string.unit_rpm), modifier = Modifier.weight(1f),
                         color = MaterialTheme.colorScheme.tertiary,
                     )
-                    ArcGauge(
-                        value = state.batteryPower ?: state.power, min = -100f, max = 200f, zeroAt = 0f,
-                        label = stringResource(R.string.text_power), unit = stringResource(R.string.unit_power), decimals = 1, modifier = Modifier.weight(1f),
+                    if (showReadings(state.drivePower)) ArcGauge(
+                        value = state.drivePower, min = -100f, max = 200f, zeroAt = 0f,
+                        label = stringResource(R.string.text_drive_power), unit = stringResource(R.string.unit_power), decimals = 1, modifier = Modifier.weight(1f),
                     )
-                    ArcGauge(
+                    if (showReadings(state.soc)) ArcGauge(
                         value = state.soc, min = 0f, max = 100f,
                         label = stringResource(R.string.text_battery), unit = "%", decimals = 0, modifier = Modifier.weight(1f),
                         color = MaterialTheme.colorScheme.secondary,
@@ -131,17 +135,20 @@ fun FloatingContent(
             }
 
             if (FloatingBlock.CHART in blocks) {
-                HistoryChart(
-                    series = buildList {
-                        add(ChartSeries(stringResource(R.string.text_speed), stringResource(R.string.unit_speed), MaterialTheme.colorScheme.primary, history.map { it.speed }))
-                        add(ChartSeries(stringResource(R.string.text_power), stringResource(R.string.unit_power), MaterialTheme.colorScheme.tertiary, history.map { it.power }, baseline = 0f))
-                        if (history.any { it.engineRpm != null }) {
-                            add(ChartSeries(stringResource(R.string.text_engine), stringResource(R.string.unit_rpm), MaterialTheme.colorScheme.error, history.map { it.engineRpm }, baseline = 0f))
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    height = 70.dp,
-                )
+                val series = buildList {
+                    val speed = history.map { it.speed }
+                    if (showReadings(speed.firstOrNull { it != null })) {
+                        add(ChartSeries(stringResource(R.string.text_speed), stringResource(R.string.unit_speed), MaterialTheme.colorScheme.primary, speed))
+                    }
+                    val power = history.map { it.power }
+                    if (showReadings(power.firstOrNull { it != null })) {
+                        add(ChartSeries(stringResource(R.string.text_drive_power), stringResource(R.string.unit_power), MaterialTheme.colorScheme.tertiary, power, baseline = 0f))
+                    }
+                    if (history.any { it.engineRpm != null }) {
+                        add(ChartSeries(stringResource(R.string.text_engine), stringResource(R.string.unit_rpm), MaterialTheme.colorScheme.error, history.map { it.engineRpm }, baseline = 0f))
+                    }
+                }
+                if (series.isNotEmpty()) HistoryChart(series, modifier = Modifier.fillMaxWidth(), height = 70.dp)
             }
 
             if (FloatingBlock.CAR in blocks) {
@@ -156,7 +163,13 @@ fun FloatingContent(
             if (FloatingBlock.DETAILS in blocks) {
                 MetricRow(stringResource(R.string.text_battery), Format.num(state.soc, 1, "%"))
                 MetricRow(stringResource(R.string.text_range), Format.num(state.remainRangeElec, unit = stringResource(R.string.unit_km)))
-                MetricRow(stringResource(R.string.text_inside_outside), "${Format.num(state.insideTemp, 1)} / ${Format.num(state.outsideTemp, 1, stringResource(R.string.unit_celsius))}")
+                val celsius = stringResource(R.string.unit_celsius)
+                if (LocalHideUnavailableOptions.current) {
+                    MetricRow(stringResource(R.string.ui_cabin_temperature), Format.num(state.insideTemp, 1, celsius))
+                    MetricRow(stringResource(R.string.ui_outside_temperature), Format.num(state.outsideTemp, 1, celsius))
+                } else {
+                    MetricRow(stringResource(R.string.text_inside_outside), "${Format.num(state.insideTemp, 1)} / ${Format.num(state.outsideTemp, 1, celsius)}")
+                }
                 MetricRow(stringResource(R.string.text_battery_temperature), Format.num(state.batteryTempMax, 1, stringResource(R.string.unit_celsius)))
             }
         }

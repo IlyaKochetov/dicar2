@@ -59,6 +59,7 @@ data class VehicleState(
     // ---------------- Body and safety (F26-F32) ----------------
     val doors: Openings = Openings(),
     val windowPercent: Wheels<Int> = Wheels(),  // Four door window openings, %
+    val windowOpen: Wheels<Boolean> = Wheels(), // Binary reading when an opening percentage is unavailable
     val sunroofPercent: Int? = null,
     val sunshadePercent: Int? = null,
     val tirePressure: Wheels<Float> = Wheels(), // kPa
@@ -99,22 +100,30 @@ data class VehicleState(
             (cellVoltageMax - cellVoltageMin) * 1000f
         } else null
 
+    private val isStationary: Boolean
+        get() = speed == 0f || gear == "P"
+
+    /** Dashboard propulsion power. Pack power can include heater and other vehicle loads. */
+    val drivePower: Float?
+        get() = (power ?: motorPower)?.let { if (isStationary) 0f else it }
+
     /** F37 energy flow, roughly inferred from power and RPM; null when data is insufficient. */
     val energyFlow: String?
         get() {
             val engineRunning = (engineRpm ?: 0) > 300
-            val motorRpm = maxOf(motorRpmFront ?: 0, motorRpmRear ?: 0)
-            val batPower = batteryPower ?: power ?: return when {
-                chargeStatus != null && chargeGunConnected == true -> "External power → Battery"
-                else -> null
-            }
+            val packPower = batteryPower ?: 0f
+            val motorTurning = (motorRpmFront ?: 0) != 0 || (motorRpmRear ?: 0) != 0
+            val propulsionPower = drivePower
             return when {
-                chargeGunConnected == true && batPower < -0.5f -> "External power → Battery"
-                batPower < -0.5f && engineRunning -> "Engine → Battery (charging)"
-                batPower < -0.5f -> "Wheels → Motor → Battery (regen)"
-                engineRunning && motorRpm > 0 -> "Engine + Battery → Wheels"
+                chargeStatus == "Charging" || (chargeGunConnected == true && packPower < -0.5f) -> "External power → Battery"
+                engineRunning && packPower < -0.5f -> "Engine → Battery (charging)"
+                isStationary && packPower > 0.5f -> "Battery → vehicle systems"
+                isStationary -> "Stationary / no significant energy flow"
+                propulsionPower == null -> null
+                propulsionPower < -0.5f -> "Wheels → Motor → Battery (regen)"
+                engineRunning && motorTurning -> "Engine + Battery → Wheels"
                 engineRunning -> "Engine → Wheels"
-                batPower > 0.5f -> "Battery → Motor → Wheels"
+                propulsionPower > 0.5f -> "Battery → Motor → Wheels"
                 else -> "Stationary / no significant energy flow"
             }
         }

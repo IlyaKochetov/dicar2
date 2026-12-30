@@ -9,6 +9,7 @@ import android.os.IBinder
 import android.provider.Settings
 import android.view.Gravity
 import android.view.WindowManager
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.setViewTreeLifecycleOwner
@@ -20,6 +21,7 @@ import com.dicar.vehicle.appContainer
 import com.dicar.vehicle.data.SettingsStore
 import com.dicar.vehicle.data.VehicleRepository
 import com.dicar.vehicle.ui.MainViewModel
+import com.dicar.vehicle.ui.components.LocalHideUnavailableOptions
 import com.dicar.vehicle.ui.screen.FloatingContent
 import com.dicar.vehicle.ui.theme.DiCarTheme
 import kotlinx.coroutines.CoroutineScope
@@ -122,16 +124,19 @@ class FloatingWindowService : Service() {
                 val samples by history.collectAsStateWithLifecycle()
                 val blocks by settings.floatingBlocks.collectAsStateWithLifecycle()
                 val alpha by settings.floatingAlpha.collectAsStateWithLifecycle()
+                val hideUnavailableOptions by settings.hideUnavailableOptions.collectAsStateWithLifecycle()
                 DiCarTheme {
-                    FloatingContent(
-                        state = state,
-                        history = samples,
-                        blocks = blocks,
-                        alpha = alpha,
-                        onDrag = ::moveBy,
-                        onOpenApp = ::openApp,
-                        onClose = { stopSelf() },
-                    )
+                    CompositionLocalProvider(LocalHideUnavailableOptions provides hideUnavailableOptions) {
+                        FloatingContent(
+                            state = state,
+                            history = samples,
+                            blocks = blocks,
+                            alpha = alpha,
+                            onDrag = ::moveBy,
+                            onOpenApp = ::openApp,
+                            onClose = { stopSelf() },
+                        )
+                    }
                 }
             }
         }

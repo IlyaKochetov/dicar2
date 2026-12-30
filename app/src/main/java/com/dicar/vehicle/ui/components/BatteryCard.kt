@@ -18,8 +18,20 @@ import com.dicar.vehicle.util.Format
 /** Battery and energy card: F09-F17. */
 @Composable
 fun BatteryCard(state: VehicleState, modifier: Modifier = Modifier, evOnly: Boolean = false) {
+    val showHighlights = showReadings(state.soc, state.remainRangeElec, state.remainRangeFuel.takeUnless { evOnly })
+    val showPack = showReadings(
+        state.batteryTempMax, state.batteryTempMin, state.batteryTempAvg, state.batteryVoltage,
+        state.cellVoltageMax, state.cellVoltageMin, state.voltage12V, state.batteryCurrent, state.batteryPower,
+    )
+    val showConsumption = showReadings(
+        state.chargeGunConnected, state.chargeStatus, state.instantElecConsumption, state.tripElecConsumption,
+        state.instantFuelConsumption.takeUnless { evOnly }, state.tripFuelConsumption.takeUnless { evOnly },
+        state.fuelPercent.takeUnless { evOnly },
+    )
+    if (!showHighlights && !showPack && !showConsumption) return
+
     DataCard(title = stringResource(R.string.label_battery_energy), modifier = modifier) {
-        Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.Bottom) {
+        if (showHighlights) Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.Bottom) {
             BigMetric(Format.num(state.soc, 1), "%", "SOC")
             BigMetric(Format.num(state.remainRangeElec), stringResource(R.string.unit_km), stringResource(R.string.label_ev_range), size = 32.sp)
             if (!evOnly) BigMetric(Format.num(state.remainRangeFuel), stringResource(R.string.unit_km), stringResource(R.string.label_fuel_range), size = 32.sp)
@@ -46,7 +58,7 @@ fun BatteryCard(state: VehicleState, modifier: Modifier = Modifier, evOnly: Bool
             stringResource(R.string.label_battery_current), Format.num(state.batteryCurrent, 1, stringResource(R.string.unit_ampere)),
             stringResource(R.string.label_battery_power), Format.num(state.batteryPower, 1, stringResource(R.string.unit_power)),
         )
-        HorizontalDivider()
+        if (showConsumption && (showHighlights || showPack)) HorizontalDivider()
         MetricPair(
             stringResource(R.string.label_charge_connector), when (state.chargeGunConnected) {
                 null -> Format.NA

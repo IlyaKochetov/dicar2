@@ -5,10 +5,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,6 +19,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.dicar.vehicle.ui.displayOnOff
+import com.dicar.vehicle.ui.displayWindow
 import com.dicar.vehicle.ui.displayLevel
 import com.dicar.vehicle.ui.localizedLabel
 import androidx.compose.ui.res.stringResource
@@ -60,10 +59,27 @@ fun AcPanel(
     tempStep: Float,
     modifier: Modifier = Modifier,
 ) {
+    val showClimatePower = showReadings(state.acOn)
+    val showHeating = showReadings(state.seatHeatDriver, state.seatHeatPassenger)
+    val showVentilation = showReadings(state.seatVentDriver, state.seatVentPassenger)
+    val glassReadings = listOf(
+        GlassZone.WINDOW_FL to displayWindow(state.windowPercent.fl, state.windowOpen.fl),
+        GlassZone.WINDOW_FR to displayWindow(state.windowPercent.fr, state.windowOpen.fr),
+        GlassZone.WINDOW_RL to displayWindow(state.windowPercent.rl, state.windowOpen.rl),
+        GlassZone.WINDOW_RR to displayWindow(state.windowPercent.rr, state.windowOpen.rr),
+        GlassZone.SUNROOF to displayWindow(state.sunroofPercent),
+        GlassZone.SUNSHADE to displayWindow(state.sunshadePercent),
+    ).filter { (_, reading) -> showReadings(reading) }
+    val showQuickActions = showReadings(state.acOn, state.acTempDriver, state.acFanLevel, state.acWindMode, state.acCycle)
+
+    if (!showClimatePower && !showHeating && !showVentilation && !showQuickActions && glassReadings.isEmpty() &&
+        !showReadings(state.insideTemp, state.outsideTemp, state.acTempPassenger, state.acAuto)
+    ) return
+
     DataCard(
         title = stringResource(R.string.ui_climate_controls),
         modifier = modifier,
-        trailing = {
+        trailing = if (showClimatePower) ({
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if ("ac_power" in pending) {
                     CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -73,13 +89,13 @@ fun AcPanel(
                 Spacer(Modifier.width(8.dp))
                 Switch(checked = state.acOn == true, onCheckedChange = { actions.toggleAc() })
             }
-        },
+        }) else null,
     ) {
         MetricPair(
             stringResource(R.string.ui_cabin_temperature), Format.num(state.insideTemp, 1, stringResource(R.string.unit_celsius)),
             stringResource(R.string.ui_outside_temperature), Format.num(state.outsideTemp, 1, stringResource(R.string.unit_celsius)),
         )
-        HorizontalDivider()
+        if (showReadings(state.insideTemp, state.outsideTemp)) HorizontalDivider()
 
         Stepper(
             label = stringResource(R.string.ui_driver_temperature),
@@ -103,71 +119,79 @@ fun AcPanel(
             onPlus = { actions.adjustFan(1) },
         )
 
-        Label(stringResource(R.string.ui_airflow_direction))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AcWindMode.entries.forEach { mode ->
-                FilterChip(
-                    selected = state.acWindMode == mode,
-                    onClick = { actions.setWindMode(mode) },
-                    label = { Text(mode.localizedLabel()) },
+        if (showReadings(state.acWindMode)) {
+            Label(stringResource(R.string.ui_airflow_direction))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AcWindMode.entries.forEach { mode ->
+                    FilterChip(
+                        selected = state.acWindMode == mode,
+                        onClick = { actions.setWindMode(mode) },
+                        label = { Text(mode.localizedLabel()) },
+                    )
+                }
+            }
+        }
+
+        if (showReadings(state.acAuto, state.acCycle)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (showReadings(state.acAuto)) FilterChip(
+                    selected = state.acAuto == true,
+                    onClick = { actions.toggleAcAuto() },
+                    label = { Text("AUTO") },
+                )
+                if (showReadings(state.acCycle)) FilterChip(
+                    selected = state.acCycle == AcCycleMode.INNER,
+                    onClick = { actions.toggleCycle() },
+                    label = { Text(state.acCycle?.localizedLabel() ?: stringResource(R.string.fmt_circulation, Format.NA)) },
                 )
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
-                selected = state.acAuto == true,
-                onClick = { actions.toggleAcAuto() },
-                label = { Text("AUTO") },
-            )
-            FilterChip(
-                selected = state.acCycle == AcCycleMode.INNER,
-                onClick = { actions.toggleCycle() },
-                label = { Text(state.acCycle?.localizedLabel() ?: stringResource(R.string.fmt_circulation, Format.NA)) },
-            )
-        }
-
-        HorizontalDivider()
-        Label(stringResource(R.string.fmt_seats, state.seatMaxLevel))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SeatButton(stringResource(R.string.ui_driver_heating), state.seatHeatDriver, "seat_heat_${Zone.DRIVER}" in pending, Modifier.weight(1f)) {
-                actions.cycleSeatHeat(Zone.DRIVER)
+        if (showHeating || showVentilation) {
+            HorizontalDivider()
+            Label(stringResource(R.string.fmt_seats, state.seatMaxLevel))
+            if (showHeating) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SeatButton(stringResource(R.string.ui_driver_heating), state.seatHeatDriver, "seat_heat_${Zone.DRIVER}" in pending, Modifier.weight(1f)) {
+                    actions.cycleSeatHeat(Zone.DRIVER)
+                }
+                SeatButton(stringResource(R.string.ui_passenger_heating), state.seatHeatPassenger, "seat_heat_${Zone.PASSENGER}" in pending, Modifier.weight(1f)) {
+                    actions.cycleSeatHeat(Zone.PASSENGER)
+                }
             }
-            SeatButton(stringResource(R.string.ui_passenger_heating), state.seatHeatPassenger, "seat_heat_${Zone.PASSENGER}" in pending, Modifier.weight(1f)) {
-                actions.cycleSeatHeat(Zone.PASSENGER)
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SeatButton(stringResource(R.string.ui_driver_ventilation), state.seatVentDriver, "seat_vent_${Zone.DRIVER}" in pending, Modifier.weight(1f)) {
-                actions.cycleSeatVent(Zone.DRIVER)
-            }
-            SeatButton(stringResource(R.string.ui_passenger_ventilation), state.seatVentPassenger, "seat_vent_${Zone.PASSENGER}" in pending, Modifier.weight(1f)) {
-                actions.cycleSeatVent(Zone.PASSENGER)
+            if (showVentilation) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SeatButton(stringResource(R.string.ui_driver_ventilation), state.seatVentDriver, "seat_vent_${Zone.DRIVER}" in pending, Modifier.weight(1f)) {
+                    actions.cycleSeatVent(Zone.DRIVER)
+                }
+                SeatButton(stringResource(R.string.ui_passenger_ventilation), state.seatVentPassenger, "seat_vent_${Zone.PASSENGER}" in pending, Modifier.weight(1f)) {
+                    actions.cycleSeatVent(Zone.PASSENGER)
+                }
             }
         }
 
-        HorizontalDivider()
-        Label(stringResource(R.string.ui_windows_sunroof_vehicle_parts_move_check_surroundings))
-        GlassRow(GlassZone.WINDOW_FL, state.windowPercent.fl, pending, actions, Modifier.weight(1f)) {
-            GlassRowItem(GlassZone.WINDOW_FR, state.windowPercent.fr, pending, actions)
-        }
-        GlassRow(GlassZone.WINDOW_RL, state.windowPercent.rl, pending, actions, Modifier.weight(1f)) {
-            GlassRowItem(GlassZone.WINDOW_RR, state.windowPercent.rr, pending, actions)
-        }
-        GlassRow(GlassZone.SUNROOF, state.sunroofPercent, pending, actions, Modifier.weight(1f)) {
-            GlassRowItem(GlassZone.SUNSHADE, state.sunshadePercent, pending, actions)
-        }
-
-        HorizontalDivider()
-        Label(stringResource(R.string.ui_quick_actions))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            QuickAction.entries.forEach { action ->
-                OutlinedButton(onClick = { actions.quick(action) }) {
-                    if ("quick_$action" in pending) {
-                        CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.width(6.dp))
+        if (glassReadings.isNotEmpty()) {
+            HorizontalDivider()
+            Label(stringResource(R.string.ui_windows_sunroof_vehicle_parts_move_check_surroundings))
+            glassReadings.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { (zone, reading) ->
+                        GlassControl(zone, reading, pending, actions, Modifier.weight(1f))
                     }
-                    Text(action.localizedLabel())
+                }
+            }
+        }
+
+        if (showQuickActions) {
+            HorizontalDivider()
+            Label(stringResource(R.string.ui_quick_actions))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                QuickAction.entries.forEach { action ->
+                    OutlinedButton(onClick = { actions.quick(action) }) {
+                        if ("quick_$action" in pending) {
+                            CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(6.dp))
+                        }
+                        Text(action.localizedLabel())
+                    }
                 }
             }
         }
@@ -176,6 +200,7 @@ fun AcPanel(
 
 @Composable
 private fun SeatButton(label: String, level: Int?, pending: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    if (!showReadings(level)) return
     val active = (level ?: 0) > 0
     FilterChip(
         selected = active,
@@ -191,35 +216,14 @@ private fun SeatButton(label: String, level: Int?, pending: Boolean, modifier: M
     )
 }
 
-/** Controls for two glass components in a row. */
 @Composable
-private fun GlassRow(
-    zone: GlassZone,
-    percent: Int?,
-    pending: Set<String>,
-    actions: AcActions,
-    modifier: Modifier,
-    second: @Composable RowScope.() -> Unit,
-) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(modifier) { GlassControl(zone, percent, pending, actions) }
-        second()
-    }
-}
-
-@Composable
-private fun RowScope.GlassRowItem(zone: GlassZone, percent: Int?, pending: Set<String>, actions: AcActions) {
-    Box(Modifier.weight(1f)) { GlassControl(zone, percent, pending, actions) }
-}
-
-@Composable
-private fun GlassControl(zone: GlassZone, percent: Int?, pending: Set<String>, actions: AcActions) {
+private fun GlassControl(zone: GlassZone, reading: String, pending: Set<String>, actions: AcActions, modifier: Modifier) {
     val busy = "glass_$zone" in pending
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(zone.localizedLabel(), style = MaterialTheme.typography.bodyMedium)
             Text(
-                Format.num(percent, unit = "%"),
+                reading,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

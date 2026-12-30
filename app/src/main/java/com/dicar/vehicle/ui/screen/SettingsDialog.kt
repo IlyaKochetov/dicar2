@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import android.app.Activity
@@ -61,6 +63,7 @@ fun SettingsDialog(
     probe: ProbeUiState,
     twin3dEnabled: Boolean,
     evOnly: Boolean,
+    hideUnavailableOptions: Boolean,
     update: UpdateState,
     autoCheckUpdate: Boolean,
     floatingBlocks: Set<FloatingBlock>,
@@ -69,6 +72,7 @@ fun SettingsDialog(
     onSourceModeChange: (SourceMode) -> Unit,
     onTwin3dChange: (Boolean) -> Unit,
     onEvOnlyChange: (Boolean) -> Unit,
+    onHideUnavailableOptionsChange: (Boolean) -> Unit,
     onCheckUpdate: () -> Unit,
     onAutoCheckUpdateChange: (Boolean) -> Unit,
     onToggleFloatingBlock: (FloatingBlock) -> Unit,
@@ -110,6 +114,17 @@ fun SettingsDialog(
                 Row(Modifier.fillMaxWidth().selectable(selected = evOnly, onClick = { onEvOnlyChange(!evOnly) }), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.settings_ev_only), modifier = Modifier.weight(1f))
                     Switch(checked = evOnly, onCheckedChange = null)
+                }
+                Row(
+                    Modifier.fillMaxWidth().toggleable(
+                        value = hideUnavailableOptions,
+                        role = Role.Checkbox,
+                        onValueChange = onHideUnavailableOptionsChange,
+                    ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.settings_hide_unavailable_options), modifier = Modifier.weight(1f))
+                    Checkbox(checked = hideUnavailableOptions, onCheckedChange = null)
                 }
                 HorizontalDivider()
                 Text(stringResource(R.string.text_data_source), style = MaterialTheme.typography.titleSmall)

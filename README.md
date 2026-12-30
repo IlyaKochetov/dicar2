@@ -28,7 +28,7 @@ requesting location permission, at the cost of not being able to show the Wi-Fi 
 
 ## Features
 
-Version 1.2.0 adds optional server pairing and telemetry sharing, with separate controls for location and device health data.
+Version 1.2.1 separates propulsion power from battery power and adds a dedicated charging view. **Hide unavailable options** is enabled by default and can be changed in Settings. It hides controls and readings when the head unit supplies no data for them.
 
 | | |
 |---|---|
@@ -100,7 +100,7 @@ Vehicle protocol strings and values supplied by the head unit are not translatio
 
 ## Install
 
-If an APK has been published, get it from [this fork's Releases](https://github.com/IlyaKochetov/dicar2/releases), or build it from source. A release may not be available yet.
+Download the APK from [Releases](https://github.com/IlyaKochetov/dicar2/releases) or build it from source.
 
 ```bash
 adb connect <head-unit-ip>:5555
@@ -136,7 +136,7 @@ real DiLink 3/5 car in public research, `[?]` guessed and needing verification v
 
 - Intended to run **on the BYD DiLink head unit**. Optional server sharing is read-only; remote control is not supported.
 - The English-first fork retains the original BYDAuto / DiPlus communication interfaces. Chinese protocol command strings must not be translated.
-- DiLink versions and BYD models differ in available interfaces and permissions. Compatibility with a specific Yuan Plus / DiLink 5.0 firmware build is **not verified**.
+- Window controls, window status, and cabin temperature depend on the interfaces and permissions exposed by the head unit. Exact compatibility varies by BYD model and DiLink firmware.
 - The English UI localization is in progress; some technical diagnostic text may still appear in Chinese.
 
 ## License

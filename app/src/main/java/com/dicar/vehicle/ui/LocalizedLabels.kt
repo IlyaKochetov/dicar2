@@ -24,6 +24,10 @@ fun displayOpenClose(open: Boolean?): String = when (open) {
 }
 
 @Composable
+internal fun displayWindow(percent: Int?, open: Boolean? = null): String =
+    if (percent != null) com.dicar.vehicle.util.Format.num(percent, unit = "%") else displayOpenClose(open)
+
+@Composable
 fun displayLevel(level: Int?): String = when (level) {
     null -> com.dicar.vehicle.util.Format.NA
     0 -> stringResource(R.string.display_off)
@@ -38,6 +42,7 @@ fun localizedEnergyFlow(value: String?): String? = when (value) {
     "Engine + Battery → Wheels" -> stringResource(R.string.flow_engine_battery)
     "Engine → Wheels" -> stringResource(R.string.flow_engine)
     "Battery → Motor → Wheels" -> stringResource(R.string.flow_battery)
+    "Battery → vehicle systems" -> stringResource(R.string.flow_vehicle_systems)
     "Stationary / no significant energy flow" -> stringResource(R.string.flow_stationary)
     else -> value
 }

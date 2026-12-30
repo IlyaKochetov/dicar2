@@ -57,6 +57,14 @@ class SettingsStore(context: Context) {
         prefs.edit { putBoolean("ev_only", enabled) }
     }
 
+    private val _hideUnavailableOptions = MutableStateFlow(prefs.getBoolean(KEY_HIDE_UNAVAILABLE, true))
+    val hideUnavailableOptions: StateFlow<Boolean> = _hideUnavailableOptions.asStateFlow()
+
+    fun setHideUnavailableOptions(enabled: Boolean) {
+        _hideUnavailableOptions.value = enabled
+        prefs.edit { putBoolean(KEY_HIDE_UNAVAILABLE, enabled) }
+    }
+
     // ---------------- 更新检查 ----------------
 
     /**
@@ -124,6 +132,7 @@ class SettingsStore(context: Context) {
         const val DEFAULT_FLOATING_ALPHA = 0.92f
         val DEFAULT_FLOATING_BLOCKS = setOf(FloatingBlock.READOUT, FloatingBlock.GAUGES)
 
+        private const val KEY_HIDE_UNAVAILABLE = "hide_unavailable_options"
         private const val KEY_INTERVAL = "refresh_interval_ms"
         private const val KEY_SOURCE = "source_mode"
         private const val KEY_FLOAT_BLOCKS = "floating_blocks"
